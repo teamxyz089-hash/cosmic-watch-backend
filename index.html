@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NASA Asteroid Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+        }
+
+        button.secondary {
+            background: #4ecdc4;
+        }
+
+        button.secondary:hover {
+            background: #45b7b0;
+        }
+
+        .status {
+            text-align: center;
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+
+        .asteroids-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .asteroid-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .asteroid-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-5px);
+        }
+
+        .asteroid-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #ff9999;
+        }
+
+        .asteroid-info {
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+
+        .asteroid-info strong {
+            color: #4ecdc4;
+        }
+
+        .distance-warning {
+            color: #ff6b6b;
+            font-weight: bold;
+            padding: 10px;
+            background: rgba(255, 107, 107, 0.2);
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .card-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .card-buttons button {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+        }
+
+        /* Modal Dialog */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #0f0c29, #302b63);
+            margin: 5% auto;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 90%;
+            max-width: 600px;
+            border-radius: 10px;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #fff;
+        }
+
+        .modal-info {
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 3px solid #4ecdc4;
+            border-radius: 3px;
+        }
+
+        .wishlist-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .wishlist-section h2 {
+            margin-bottom: 15px;
+            color: #4ecdc4;
+        }
+
+        .wishlist-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .wishlist-item {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(79, 205, 196, 0.3);
+        }
+
+        .wishlist-item .name {
+            font-weight: bold;
+            color: #ff9999;
+            margin-bottom: 8px;
+        }
+
+        .alerts-section {
+            background: rgba(255, 107, 107, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px solid rgba(255, 107, 107, 0.3);
+        }
+
+        .alerts-section h2 {
+            color: #ff6b6b;
+            margin-bottom: 15px;
+        }
+
+        .alert-item {
+            background: rgba(255, 107, 107, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 5px solid #ff6b6b;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2rem;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #4ecdc4;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-msg {
+            text-align: center;
+            padding: 40px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌍 NASA Asteroid Tracker</h1>
+            <p>Watch for Near-Earth Objects making close approaches</p>
+        </header>
+
+        <div class="controls">
+            <button onclick="fetchAsteroids()">🔄 Fetch Latest Data</button>
+            <button class="secondary" onclick="showAlerts()">⚠️ Near-Earth Alerts</button>
+            <button class="secondary" onclick="showWishlist()">❤️ My Wishlist</button>
+        </div>
+
+        <div class="status" id="status">Ready</div>
+
+        <!-- Asteroids Grid -->
+        <div id="asteroidsContainer" class="asteroids-grid"></div>
+
+        <!-- Wishlist Section -->
+        <div class="wishlist-section" id="wishlistSection" style="display:none;">
+            <h2>❤️ Tracked Asteroids (Wishlist)</h2>
+            <div class="wishlist-grid" id="wishlistContainer"></div>
+        </div>
+
+        <!-- Alerts Section -->
+        <div class="alerts-section" id="alertsSection" style="display:none;">
+            <h2>⚠️ Close Approaches (< 75,000 km)</h2>
+            <div id="alertsContainer"></div>
+        </div>
+    </div>
+
+    <!-- Modal Dialog -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modalBody"></div>
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button onclick="addToWishlistFromModal()" style="flex:1;">❤️ Track This</button>
+                <button class="secondary" onclick="closeModal()" style="flex:1;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api';
+        let currentAsteroid = null;
+        let asteroids = [];
+        let wishlist = [];
+
+        // Initial load
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchAsteroids();
+        });
+
+        async function fetchAsteroids() {
+            try {
+                updateStatus('⏳ Fetching data...');
+                const response = await fetch(`${API_BASE}/fetch`);
+                if (!response.ok) throw new Error('Failed to fetch');
+                
+                const result = await response.json();
+                updateStatus(` Loaded ${result.count} asteroids`);
+                await loadAsteroids();
+            } catch (err) {
+                updateStatus(` Error: ${err.message}`);
+                console.error(err);
+            }
+        }
+
+        async function loadAsteroids() {
+            try {
+                const response = await fetch(`${API_BASE}/data`);
+                if (!response.ok) throw new Error('Failed to load data');
+                
+                const result = await response.json();
+                asteroids = result.asteroids || [];
+                renderAsteroids();
+            } catch (err) {
+                updateStatus(` Error loading asteroids: ${err.message}`);
+            }
+        }
+
+        async function loadWishlist() {
+            try {
+                const response = await fetch(`${API_BASE}/wishlist`);
+                if (!response.ok) throw new Error('Failed to load wishlist');
+                
+                const result = await response.json();
+                wishlist = result.wishlist || [];
+            } catch (err) {
+                console.error('Error loading wishlist:', err);
+            }
+        }
+
+        function renderAsteroids() {
+            const container = document.getElementById('asteroidsContainer');
+            if (asteroids.length === 0) {
+                container.innerHTML = '<div class="empty-msg">No asteroids loaded. Click "Fetch Latest Data" above.</div>';
+                return;
+            }
+
+            container.innerHTML = asteroids.map((a, idx) => `
+                <div class="asteroid-card" onclick="openModal(${idx})">
+                    <div class="asteroid-name">${a.name || 'Unknown'}</div>
+                    <div class="asteroid-info">
+                        <strong>Diameter:</strong> ${a.diameter_m ? a.diameter_m.toFixed(2) + ' m' : 'N/A'}
+                    </div>
+                    <div class="asteroid-info">
+                        <strong>Hazardous:</strong> ${a.hazardous ? '⚠️ Yes' : '✓ No'}
+                    </div>
+                    <div class="asteroid-info">
+                        <strong>Closest Approach:</strong> ${a.closest_approach_km ? a.closest_approach_km.toFixed(0) + ' km' : 'N/A'}
+                    </div>
+                    ${a.closest_approach_km && a.closest_approach_km < 75000 ? '<div class="distance-warning">⚠️ CLOSE APPROACH!</div>' : ''}
+                    <div class="card-buttons">
+                        <button onclick="event.stopPropagation(); addToWishlist(${idx})">❤️ Track</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openModal(idx) {
+            currentAsteroid = asteroids[idx];
+            const a = currentAsteroid;
+            const modalBody = document.getElementById('modalBody');
+            
+            let html = `
+                <h2>${a.name || 'Unknown Asteroid'}</h2>
+                <div class="modal-info">
+                    <strong>ID:</strong> ${a.id || 'N/A'}
+                </div>
+                <div class="modal-info">
+                    <strong>Diameter:</strong> ${a.diameter_m ? a.diameter_m.toFixed(2) + ' m' : 'N/A'}
+                </div>
+                <div class="modal-info">
+                    <strong>Potentially Hazardous:</strong> ${a.hazardous ? '⚠️ Yes' : '✓ No'}
+                </div>
+                <div class="modal-info">
+                    <strong>Closest Approach Date:</strong> ${a.closest_approach_date || 'N/A'}
+                </div>
+                <div class="modal-info">
+                    <strong>Miss Distance:</strong> ${a.closest_approach_km ? a.closest_approach_km.toFixed(0) + ' km' : 'N/A'}
+                </div>
+            `;
+            
+            if (a.closest_approach_km && a.closest_approach_km < 75000) {
+                html += '<div style="background: rgba(255,107,107,0.3); padding: 15px; border-radius: 5px; margin-top: 15px; border-left: 4px solid #ff6b6b;">⚠️ <strong>ALERT:</strong> This asteroid is making a close approach!</div>';
+            }
+            
+            modalBody.innerHTML = html;
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+            currentAsteroid = null;
+        }
+
+        async function addToWishlist(idx) {
+            const asteroid = asteroids[idx];
+            try {
+                const response = await fetch(`${API_BASE}/wishlist`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ asteroid })
+                });
+                
+                const result = await response.json();
+                if (response.ok) {
+                    updateStatus(`✓ Added "${asteroid.name}" to wishlist`);
+                    await loadWishlist();
+                } else {
+                    updateStatus(`ℹ️ ${result.message || result.error}`);
+                }
+            } catch (err) {
+                updateStatus(`❌ Error: ${err.message}`);
+                console.error(err);
+            }
+        }
+
+        async function addToWishlistFromModal() {
+            if (!currentAsteroid) return;
+            try {
+                const response = await fetch(`${API_BASE}/wishlist`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ asteroid: currentAsteroid })
+                });
+                
+                const result = await response.json();
+                if (response.ok) {
+                    updateStatus(`✓ Added "${currentAsteroid.name}" to wishlist`);
+                    await loadWishlist();
+                    closeModal();
+                } else {
+                    updateStatus(`ℹ️ ${result.message || result.error}`);
+                }
+            } catch (err) {
+                updateStatus(`❌ Error: ${err.message}`);
+            }
+        }
+
+        async function showWishlist() {
+            await loadWishlist();
+            const section = document.getElementById('wishlistSection');
+            const container = document.getElementById('wishlistContainer');
+            
+            if (wishlist.length === 0) {
+                container.innerHTML = '<div class="empty-msg">No tracked asteroids yet. Click "Track" on an asteroid card!</div>';
+            } else {
+                container.innerHTML = wishlist.map((w, idx) => `
+                    <div class="wishlist-item">
+                        <div class="name">${w.name}</div>
+                        <div class="asteroid-info"><strong>Diameter:</strong> ${w.diameter_m ? w.diameter_m.toFixed(2) + ' m' : 'N/A'}</div>
+                        <div class="asteroid-info"><strong>Approach:</strong> ${w.closest_approach_km ? w.closest_approach_km.toFixed(0) + ' km' : 'N/A'}</div>
+                        <button style="width: 100%; margin-top: 10px; background: #ff6b6b;" onclick="removeFromWishlist('${w.name}')">Remove</button>
+                    </div>
+                `).join('');
+            }
+            
+            section.style.display = 'block';
+            document.getElementById('alertsSection').style.display = 'none';
+        }
+
+        async function showAlerts() {
+            try {
+                const response = await fetch(`${API_BASE}/alerts`);
+                if (!response.ok) throw new Error('Failed to load alerts');
+                
+                const result = await response.json();
+                const section = document.getElementById('alertsSection');
+                const container = document.getElementById('alertsContainer');
+                
+                if (result.count === 0) {
+                    container.innerHTML = '<div class="empty-msg">✓ No close approaches detected!</div>';
+                } else {
+                    container.innerHTML = result.items.map(item => `
+                        <div class="alert-item">
+                            <strong>${item.name}</strong><br>
+                            <small>Distance: ${item.closest_approach_km.toFixed(0)} km</small><br>
+                            <small>Date: ${item.closest_approach_date || 'N/A'}</small>
+                        </div>
+                    `).join('');
+                }
+                
+                section.style.display = 'block';
+                document.getElementById('wishlistSection').style.display = 'none';
+            } catch (err) {
+                updateStatus(`❌ Error: ${err.message}`);
+            }
+        }
+
+        async function removeFromWishlist(name) {
+            try {
+                const response = await fetch(`${API_BASE}/wishlist/${encodeURIComponent(name)}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    updateStatus(`✓ Removed from wishlist`);
+                    await loadWishlist();
+                    showWishlist();
+                }
+            } catch (err) {
+                updateStatus(`❌ Error: ${err.message}`);
+            }
+        }
+
+        function updateStatus(msg) {
+            document.getElementById('status').textContent = msg;
+        }
+
+        // Close modal on outside click
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
